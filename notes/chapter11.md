@@ -33,7 +33,7 @@
   - extendsとimplementsを同時に使う
 
 ## 詰まったこと
-インタフェースの2つの効果
+特にはないが、抽象クラスやインタフェースはクラス図を描いてようやく理解できるレベル。
 
 ## 用語集
 - abstract：「抽象的」「曖昧」という意味の英単語、ここでは処理内容が未定という意味のキーワード。
@@ -1080,3 +1080,80 @@ public class PrincessHero implements Hero, Princess, Creature {
 ```
 ※これまでインターフェースによる多重継承と書いてきたが、  
 厳密には「複数のインタフェースの実装」の方が正しい。
+
+### 4-6. インタフェースの継承
+
+あるインタフェースを定義する場合、  
+イチから開発せずに既存のインタフェースを継承して、  
+その機能を拡張することもできる。
+
+以下がインタフェースの継承の一例である。
+
+```
+public interface Human extends Creature {
+  void talk();
+  void watch();
+  void hear();
+  //  さらに親インタフェースからrun()を継承する
+}
+```
+
+extends？implementsの間違いか？
+
+いや、extendsで正しい。
+上記のコードでは、HumanはCreatureのrunメソッドをオーバーライドして処理内容を確定しているわけではない。  
+そのため、implements（実装）ではなくextends（拡張）を使う。
+イメージ図は以下のようになる。
+
+[![Image from Gyazo](https://i.gyazo.com/e7ecd08021a8ce3f567ba9f2c7b15f25.png)](https://gyazo.com/e7ecd08021a8ce3f567ba9f2c7b15f25)
+
+extendsとimplementsの使い分け方は以下の通り
+
+[![Image from Gyazo](https://i.gyazo.com/c632c0baecf374985c5e12871c2efb65.png)](https://gyazo.com/c632c0baecf374985c5e12871c2efb65)
+
+### 4-7. extendsとimplementsを同時に使う
+
+クラス定義の際にextendsとimplementsを同時に使用することもある。  
+extendsとimplementsの両方を使ったクラスの定義方法は以下の通り。
+
+```
+public クラス名 extends 親クラス名 implements 親インタフェース名1, 親インタフェース名2, ••• {
+    //  クラスの中身
+}
+```
+例えば以下のような使い方をする。
+```
+public class Fool extends GameCharacter implements Human {
+    //  GameCharacterからhpやnameなどのフィールドを継承している
+    //  GameCharacterから継承した抽象メソッドattack()を実装
+    public void attack(Matango m){
+        System.out.println(this.name + "は戦わず遊んでいる");
+    }
+    
+    //  さらにHumanから継承した抽象メソッドを4つ実装
+    public void talk() {•••}
+    public void watch() {•••}
+    public void hear() {•••}
+    public void run() {•••}
+}
+```
+
+イメージ的には以下の通り。
+
+[![Image from Gyazo](https://i.gyazo.com/5cece1f05218692fa186190a7294bb0b.png)](https://gyazo.com/5cece1f05218692fa186190a7294bb0b)
+
+インタフェースを持つことができるメソッドは、  
+原則として処理を持たない抽象メソッドに限られる。  
+しかし、例外的にdefaultキーワードによる処理のデフォルト実装を添えた抽象メソッドの定義は認められている。  
+```
+default 戻り値の型 メソッド名(引数リスト) {
+  //  処理のデフォルト実装
+}
+```
+もし継承先でオーバーライドされなかった場合、 
+自動的に、デフォルト実装として定められた処理内容でオーバーライドされたものとしてみなされる。  
+オーバーライドの手間を省ける便利な機能ではあるが、  
+多重継承によるデフォルト実装の衝突を招く可能性には注意が必要。  
+
+近年のJavaでは、利便性を優先してstaticやprivateメソッドの作成も可能になった。  
+しかしインタフェース本来の機能は、「実装を持たずに定義のみ持つ」ことに変わりはない。
