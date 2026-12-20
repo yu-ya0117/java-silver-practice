@@ -104,6 +104,7 @@ Java Silver取得とSpring Boot学習準備のための学習リポジトリで�
 | 2026/12/09 | chapter11 | インタフェース |
 | 2026/12/15 | chapter11 | インタフェース |
 | 2026/12/19 | chapter11 | インタフェース |
+| 2026/12/20 | chapter11 | まとめ、練習問題 |
 
 ## 学習状況
 - [x] ~chapter00~
@@ -117,7 +118,7 @@ Java Silver取得とSpring Boot学習準備のための学習リポジトリで�
 - [x] ~chapter08~
 - [x] ~chapter09~
 - [x] ~chapter10~
-- [ ] chapter11
+- [x] ~chapter11~
 - [ ] chapter12
 - [ ] chapter13
 - [ ] chapter14

@@ -1,6 +1,6 @@
 # 第11章
 
-学習日：2026-11-18 〜　
+学習日：2026-11-18 〜　2026-12-20
 
 ## 学んだこと
 
@@ -642,7 +642,7 @@ GameCharacterクラスが持つすべてのメンバを継承している。
 2. Dancerクラス内部の「未完成部分」をすべて完成させる。
 
 1の方法で解決を図れば、コンパイルエラーそのものは消すことはできるが、  
-今度はDancerクラスが抽象メソッドとなってしまう。  
+今度はDancerクラスが抽象クラスとなってしまう。  
 この場合、Dancerクラスはnewできないので、  
 HeroやWizardのようにインスタンスを生み出すことができない。
 
@@ -928,25 +928,25 @@ CleaningServiceインタフェースが店舗メニューだとすれば、
 KyotoCleaningShopクラスを定義した例になる。
 
 ```
-public class KyotoCleaningShop implements Cleaning Service {
+public class KyotoCleaningShop implements CleaningService {
     String ownerName; //  店主の名前
     String address;   //  住所
     String phone;     //  電話番号
     
     //  シャツを洗う
-    Shirt washShirt(Shirt s){
+    public Shirt washShirt(Shirt s){
         //  大型洗濯機15分で洗う処理
         return s;
     }
     
     //  タオルを洗う
-    Towl washTowl(Towl t){
+    public Towl washTowl(Towl t){
         //  大型洗濯機10分で洗う処理
         return t;
     }
     
     //  コートを洗う
-    Coat washCoat(Coat c){
+    public Coat washCoat(Coat c){
         //  ドライで20分洗う処理
         return c;
     }
@@ -1078,7 +1078,7 @@ public class PrincessHero implements Hero, Princess, Creature {
     //  フィールドおよびメソッド内容
 }
 ```
-※これまでインターフェースによる多重継承と書いてきたが、  
+※これまでインタフェースによる多重継承と書いてきたが、  
 厳密には「複数のインタフェースの実装」の方が正しい。
 
 ### 4-6. インタフェースの継承
@@ -1117,7 +1117,7 @@ extendsとimplementsの使い分け方は以下の通り
 extendsとimplementsの両方を使ったクラスの定義方法は以下の通り。
 
 ```
-public クラス名 extends 親クラス名 implements 親インタフェース名1, 親インタフェース名2, ••• {
+public class クラス名 extends 親クラス名 implements 親インタフェース名1, 親インタフェース名2, ••• {
     //  クラスの中身
 }
 ```
@@ -1144,7 +1144,7 @@ public class Fool extends GameCharacter implements Human {
 
 インタフェースを持つことができるメソッドは、  
 原則として処理を持たない抽象メソッドに限られる。  
-しかし、例外的にdefaultキーワードによる処理のデフォルト実装を添えた抽象メソッドの定義は認められている。  
+しかし、例外的にdefaultキーワードによる処理のデフォルト実装を持つメソッドの定義は認められている。  
 ```
 default 戻り値の型 メソッド名(引数リスト) {
   //  処理のデフォルト実装
@@ -1157,3 +1157,153 @@ default 戻り値の型 メソッド名(引数リスト) {
 
 近年のJavaでは、利便性を優先してstaticやprivateメソッドの作成も可能になった。  
 しかしインタフェース本来の機能は、「実装を持たずに定義のみ持つ」ことに変わりはない。
+
+2026/12/20追記：
+defaultメソッドそのものは抽象メソッドではない。  
+継承先でオーバーライドされなかった場合は、  
+原則としてその実装が継承される。  
+自動的にオーバーライドされるわけではない。
+
+## まとめ
+- 継承の材料を作る開発者の立場と役割
+  - 「継承の材料として使うための親クラスを作る立場」の開発者も存在する。
+  - 「未来の開発者が効率よく安心して利用できる継承の材料を作ること」がその使命である。
+  - その使命を達成させるために、Javaでは抽象クラスやインタフェースという道具を提供する。
+- 抽象クラス
+  - 処理内容を決定できない「詳細未定のメソッド」はabstractをつけて抽象メソッドとする。
+  - 抽象メソッドを1つでも含むクラスは、abstractをつけた抽象クラスにしなければならない。
+  - 抽象クラスはインスタンス化が禁止されている。
+  - 抽象クラスと抽象メソッドを活用して、「継承の材料」である親クラスを開発すれば、予期しないインスタンス化やオーバーライド忘れの心配がない
+- インタフェース
+  - 抽象クラスのうち、基本的に抽象メソッドしかもたないものを「インタフェース」として特別扱いできる。
+  - 複数のインタフェースを親とする多重継承が許されている。
+  - インタフェースを実装するクラスの定義にはimplementsを用いる。
+
+## 練習問題
+
+### 練習11-1
+
+```
+public abstract class TangibleAsset {
+    String name;
+    int price;
+    String color;
+
+    public TangibleAsset(String name, int price, String color) {
+        this.name = name;
+        this.price = price;
+        this.color = color;
+    }
+
+    public String getName() { return this.name; }
+    public int getPrice() { return this.price; }
+    public String getColor() { return this.color; }
+}
+```
+抽象クラスでもコンストラクタの定義はできる。
+
+chapter11/practice11/src/Book.java
+```
+public class Book extends TangibleAsset {
+    String isbn;
+
+    //  コンストラクタ
+    public Book(String name, int price, String color, String isbn) {
+        super(name, price, color);
+        this.isbn = isbn;
+    }
+
+    //  メソッド
+    public String getIsbn() { return this.isbn; }
+}
+```
+
+chapter11/practice11/src/Computer.java
+```
+public class Computer extends TangibleAsset {
+    String makerName;
+
+    //  コンストラクタ
+    public Computer(String name, int price, String color, String makerName) {
+        super(name, price, color);
+        this.makerName = makerName;
+    }
+
+    //  メソッド
+    public String getMakerName() { return this.makerName; }
+}
+```
+
+### 練習11-2
+
+形のない無形資産はIntangibleAsset。  
+特許権(Patent)は無形資産の一部になる。  
+PatentはIntangibleAssetの子になる。  
+また、無形資産も有形資産も資産の一種なので、  
+TangibleAssetとIntangibleAssetの親が資産(Asset)になる。  
+
+以上から  
+（ア）Asset、（イ）IntangibleAsset、（ウ）Patent
+
+chapter11/practice11/src/Asset.java
+```
+public abstract class Asset {
+    String name;
+    int price;
+
+    public Asset(String name, int price) {
+        this.name = name;
+        this.price = price;
+    }
+
+    public String getName() { return this.name; }
+    public int getPrice() { return this.price; }
+}
+```
+
+```
+public abstract class TangibleAsset extends Asset {
+    String color;
+
+    public TangibleAsset(String name, int price, String color) {
+        super(name, price);
+        this.color = color;
+    }
+
+    public String getColor() { return this.color; }
+}
+```
+
+### 練習11-3
+
+chapter11/practice11/src/Thing.java
+```
+public interface Thing {
+    double getWeight();
+    void setWeight(double weight);
+}
+```
+
+### 練習11-4
+
+chapter11/practice11/src/TangibleAsset.java
+```
+public abstract class TangibleAsset extends Asset implements Thing {
+    String color;
+    double weight;
+
+    public TangibleAsset(String name, int price, String color, double weight) {
+        super(name, price);
+        this.color = color;
+        this.weight = weight;
+    }
+
+    public String getColor() { return this.color; }
+    public double getWeight() { return this.weight; }
+    public void setWeight(double weight) { this.weight = weight; }
+}
+```
+フィールドとメソッドを追加して終了ではない。  
+コンストラクタも書き換えが必要だし、  
+これに合わせてBookとComputerのコンストラクタも書き換えが必要。  
+（その他のソースコードに関しては省略する。コンパイル、実行確認済み。）
