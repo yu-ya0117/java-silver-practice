@@ -1,6 +1,6 @@
 # 第11章
 
-学習日：2026-11-18 〜　
+学習日：2026-11-18 〜　2026-12-20
 
 ## 学んだこと
 
@@ -33,11 +33,13 @@
   - extendsとimplementsを同時に使う
 
 ## 詰まったこと
+特にはないが、抽象クラスやインタフェースはクラス図を描いてようやく理解できるレベル。
 
 ## 用語集
 - abstract：「抽象的」「曖昧」という意味の英単語、ここでは処理内容が未定という意味のキーワード。
 - 抽象メソッド：処理内容が未定のメソッドのこと。abstractがつく。
 - 抽象クラス：処理内容が完全に確定していない、サブクラスに実装を委任する設計図のようなクラス。abstractがつく。
+- 実装：それまで未定だったメソッドの内容を確定させること。英語にするとimplements。
 - インタフェース：クラスが備えるべきメソッドの仕様だけを定義した、抽象度が高い抽象クラス。
 
 ## 1. 未来に備えるための継承
@@ -425,3 +427,883 @@ GameCharacterクラスに限らず、未来の開発者のために準備して�
 心配は無用である。  
 Javaにはこれまで見てきた3つの心配事を解決する仕組みが存在する。  
 次の項目からそれを学習していく。
+
+## 3. 抽象クラス
+
+### 3-1. 安全な「継承の材料」を実現するために
+
+前節までで、継承の材料となるクラス(GameCharacterなど)を作ろうとすると  
+2つの不都合と、それから発生する3つの心配事について学習してきた。  
+
+[![Image from Gyazo](https://i.gyazo.com/0d1644dd643a071f81915106ef7165a6.png)](https://gyazo.com/0d1644dd643a071f81915106ef7165a6)
+
+繰り返しになるが、Javaにはこれらの心配事を解決する仕組みが存在する。  
+ここからは、第2の心配事→第3の心配事→第1の心配事の順番に解決する方法を見ていく。
+
+### 3-2. 詳細未定のメソッドの宣言
+
+まず第2の心配事についておさらいしておく。
+第2の心配事とは、
+
+**空のメソッドを作っておくと、「現時点で処理内容が確定できないメソッド」なのか「何もしないメソッド」なのかの区別がつかない。**
+
+Javaには、詳細未定のメソッドを記述する専用の構文が用意されている。  
+以下はその詳細未定のメソッドの宣言方法である。
+```
+public abstract 戻り値の型 メソッド名(引数リスト);
+```
+例えばGameCharacterクラスのattackメソッドは以下のように記述する。  
+(※この状態ではエラーが出るが次項にて解決する。)
+```
+public class GameCharacter {
+    String name;
+    int hp;
+
+    //逃げる
+    public void run() {
+        System.out.println(this.name + "は逃げ出した");
+    }
+
+    //戦う
+    public abstract void attack(Matango m);
+}
+```
+abstract(アブストラクト)とは、「抽象的」「あいまいな」という意味をもつ英単語。  
+これをメソッド宣言につけると、
+「attack()というメソッドは宣言すべきであるが、  
+具体的にどう動くか、内容がどうなるかまでは現時点では確定できないのでこの段階では記載しない。」  
+という意味の意思表明になる。
+
+メソッドの処理内容が未定で記述できないため、  
+メソッド宣言の後ろにはブロック記号の{}は付けず、  
+その代わりにセミコロンを書いて止める。  
+
+このabstractキーワードがついたメソッドのことを抽象メソッドと呼ぶ。
+
+こうすることで、空のメソッドは「何もしないメソッド」、  
+抽象メソッドは「現時点では内容が確定できないメソッド」として区別できる。  
+よって第2の心配事が解決する。
+
+### 3-3. 未完成のためnewしてはいけないクラスの宣言
+
+ここで第3の心配事についておさらいしよう。  
+第3の心配事とは、
+
+**未完成部分を含む継承専用のクラスを誤ってnewされる可能性がある**
+
+Javaにおいては、未完成部分(抽象メソッド)が一つでも含むクラスは、  
+抽象メソッドを含むクラスの宣言に従う必要がある。  
+その構文が以下となる。
+```
+public abstract class クラス名{
+    //  各種メンバ
+}
+```
+例えば、抽象メソッドattack()を持つGameCharacterクラスを宣言する場合、  
+以下のように書く。
+```
+public abstract class GameCharacter {
+    String name;
+    int hp;
+
+    //逃げる
+    public void run() {
+        System.out.println(this.name + "は逃げ出した");
+    }
+
+    //戦う
+    public abstract void attack(Matango m);
+}
+```
+Javaのルールで、抽象メソッドを含むクラスは必ずabstract付きのクラスにしなければならない。  
+もし1行目のabstractを忘れた場合はコンパイルエラーとなる。
+
+このようにabstractのついたクラスのことを抽象クラスと呼ぶ。  
+GameCharacterクラスを普通のクラスではなく抽象クラスとして宣言すると特殊な制約がかかる。
+
+抽象クラスの制約：  
+抽象クラスは、newによるインスタンス化が禁止される。
+
+ここで試しに抽象クラスとして宣言されたGameCharacterをインスタンス化しようとしてみよう。
+```
+public class Main{
+    public static void main(String[] args) {
+        Matango m = new Matango('A');
+        GameCharacter gc = new GameCharacter();
+    }
+}
+```
+chapter11/code11-01/src/Matango.java
+```
+public class Matango {
+    int hp = 50;
+    char suffix;
+
+    public Matango(char suffix) {
+        this.suffix = suffix;
+    }
+}
+```
+これをコンパイルすると以下のようになる。
+```
+Main.java:4: エラー: GameCharacterはabstractです。インスタンスを生成することはできません
+        GameCharacter gc = new GameCharacter();
+                           ^
+エラー1個
+```
+以上のようにインスタンス化できないため、  
+コンパイルに失敗することがわかる。
+
+GameCharacterクラスのように継承の材料となるクラスでは、  
+抽象クラスとして宣言しておけばよい。  
+継承専用のクラスを抽象クラスとして宣言しておけば、  
+間違ってnewされることはない。   
+よって、これで第3の心配事も解決する。
+
+抽象メソッドが1つでもあるクラスは抽象クラスにしなければコンパイルが通らない仕組みになっている理由は、  
+抽象メソッドを持つクラスは、具体的な処理が定義されていないメソッドを含んでいる。  
+その状態でインスタンス化されることを防ぐため、  
+クラスにもabstractを付けて抽象クラスとして宣言する必要がある。
+
+ここで補足ではあるが、抽象メソッドが1つもないクラスは、  
+必要に応じてabstractをつけることができる。  
+
+以上よりここで覚えておきたいことは、
+- 抽象メソッドを持つクラスは、必ず抽象クラスにする必要がある。
+- 抽象クラスは、必ずしも抽象メソッドを持つ必要はない。
+- 抽象クラスは、抽象メソッドの有無にかかわらず直接インスタンス化できない。
+
+### 3-4. オーバーライドの強制
+
+最後の第1の心配事のおさらいをする。
+第1の心配事とは、
+
+**未来の開発者が、詳細未定のメソッドをオーバーライドし忘れる可能性がある**
+
+この心配は実はこの時点で既に解決している。  
+GameCharacterを継承してDancerクラスを作成する新人開発者の立場になって考えてみよう。
+
+DancerはHeroやWizardと同じように、  
+newして実体を生み出し冒険させるためのクラスである。
+
+```
+public class Dancer extends GameCharacter{
+    public void dance(){
+        System.out.println(this.name + "は情熱的に踊った");
+    }
+}
+```
+例えば新人開発者が上記のようなクラスを作成したとする。  
+しかし、Dancer特有の能力である「踊る」(dance)というメソッドの作成に気をとられて、  
+attack()のオーバーライドを忘れてしまった。  
+そしてMainクラスを以下のようにしてコンパイルしてみる。
+
+chapter11/code11-01/src/Main.java
+```
+public class Main{
+    public static void main(String[] args) {
+        Matango m = new Matango('A');
+        Dancer d = new Dancer();
+        d.dance();
+    }
+}
+```
+すると、以下のようにコンパイルエラーとなる。
+```
+Dancer.java:1: エラー: Dancerはabstractでなく、GameCharacter内のabstractメソッドattack(Matango)をオーバーライドしません
+public class Dancer extends GameCharacter{
+       ^
+エラー1個
+```
+これは抽象メソッドをオーバーライドしなければいけないという意味のエラーメッセージである。  
+
+しかし、Dancerクラスには抽象メソッドはないはずなのになぜ上記のようなエラーが出るのか。  
+理由は、Dancerクラスには「隠れた抽象メソッド」が存在するためである。
+
+隠れた抽象メソッド？え？どこに？
+
+ここで継承の基本を確認する(詳しくはchapter10を参照)。  
+DancerクラスはGameCharacterクラスを親としているため、  
+GameCharacterクラスが持つすべてのメンバを継承している。
+そして親から継承したメンバの中には抽象メソッドであるattack()も含まれている。  
+つまり、Dancerクラス自体のソースコードに抽象メソッドがなくても、  
+親クラスから抽象メソッドを継承して持っている。  
+前の項目で学習した通り、抽象メソッドが1つでもある以上、Dancerクラスも抽象クラスにしなければコンパイルエラーになる。
+
+[![Image from Gyazo](https://i.gyazo.com/7c383c43a2ceba9939e2951833c78153.png)](https://gyazo.com/7c383c43a2ceba9939e2951833c78153)
+
+上図はDancerインスタンス内部にGameCharacter部分を含んでいることを表している。
+「隠れた抽象メソッド」というのは、このDancerクラスをインスタンス化するとき、  
+内部に含まれるGameCharacterクラス部分のattack()のことを指している。
+
+このエラーに対処するには2つの方法が存在する。
+
+1. Dancerクラス宣言にabstractをつけて抽象クラスにする。
+2. Dancerクラス内部の「未完成部分」をすべて完成させる。
+
+1の方法で解決を図れば、コンパイルエラーそのものは消すことはできるが、  
+今度はDancerクラスが抽象クラスとなってしまう。  
+この場合、Dancerクラスはnewできないので、  
+HeroやWizardのようにインスタンスを生み出すことができない。
+
+DancerをHeroやWizardと同じようにインスタンス化して冒険できるクラスとして開発するには、  
+2の未完成部分をすべて完成させるしかない。  
+すなわち、attack()をオーバーライドし、  
+未完成部分をすべて完成させる必要がある。
+
+chapter11/code11-01/src/Dancer.java
+```
+public class Dancer extends GameCharacter{
+
+    public Dancer(){
+        this.name = "カリン";
+    }
+
+    public void dance(){
+        System.out.println(this.name + "は情熱的に踊った");
+    }
+
+    public void attack(Matango m){
+        System.out.println(this.name + "の攻撃");
+        System.out.println("敵に3ポイントのダメージ");
+        m.hp -= 3;
+    }
+}
+```
+
+このオーバーライドによって、その存在だけ宣言されていたattackメソッドが動作が決定された。  
+それまで未定だったメソッドの処理内容を確定すること実装(implements)という。
+
+上記のコードでDancerクラスは、すべてのメソッドの動作が実装されており、  
+「詳細未定」な部分は残っていない。  
+よってabstractをつける必要もない。  
+Dancerはnewしてインスタンス化することができる通常のクラスになった。
+
+今回のDancerの例を振り返ってみると、  
+抽象クラスはnewできないルールがJavaに備わっているため、  
+あるメソッドを抽象メソッドとして宣言しておけば、  
+未来の開発者にオーバーライドを強制できる効果があると考えられる。  
+逆に言えば、オーバーライドしないとnewして使えない。
+これで第1の心配事も解決する。
+
+以上で3つの心配事がすべて解決した。  
+抽象クラスと抽象メソッドを用いることで、  
+未来の開発者が安全かつ便利に利用できる「継承の材料」となるクラスを開発できるようになった。
+
+各心配事とその対処法をまとめると
+
+1. オーバーライド忘れ：抽象メソッドとして宣言し、オーバーライドを強制させる。  
+（抽象メソッドの宣言、抽象メソッドを含むクラスのabstract宣言、抽象クラスはnewできないという制約）
+
+2. 「何もしない」との区別：「詳細未定」である抽象メソッドを宣言することで「何もしない」である空メソッドと区別する。  
+（抽象メソッドの宣言）
+
+3. 意図しないnewの利用：継承専用のクラスを抽象クラスとして宣言する。  
+(抽象メソッドを含むクラスのabstract宣言、抽象クラスはnewできないという制約)
+
+### 3-5. 多階層の抽象継承構造
+
+ここまで抽象メソッドには、未来の開発者が継承するとオーバーライドを強制する効果があると説明してきた。  
+
+抽象クラスを継承した子クラスで、  
+すべての抽象メソッドをオーバーライドしてメソッド内容を実装する必要はない。  
+ここで、すべての抽象メソッドをオーバーライドしないとnewできないのでは？と思うだろう。  
+親クラスを継承していくどこかの時点ですべての抽象メソッドをオーバーライドできればnewできる。  
+(どこかの時点でなので、必ずしも子とは限らない。)
+
+そのクラスでは確定できない抽象メソッドは、  
+必要に応じて、その孫クラスや曾孫クラスでオーバーライドして内容を確定させても構わない。  
+そのかわり、すべての抽象メソッドを実装しなければ、  
+クラス宣言からabstractを外すことは許されず、  
+newして利用することはできない。
+
+例えば様々なモンスターたちの親クラスとなるMonsterクラスを考えてみる。  
+Monsterクラスはattack()とrun()の2つのメソッドを持っているが、  
+モンスターによってどう攻撃するか、どう逃げるかについては現時点ではわかっていない。  
+よって両方ともabstractがついた抽象メソッドである。
+
+次にもう少し具体的なMonsterを定義していく。  
+WalkingMonsterは「トコトコ走って」、  
+FlyingMonsterは「バサバサ飛んで」逃げると決まれば、  
+run()だけはオーバーライドして内容を実装できる。  
+
+しかし、WalkingMonsterとFlyingMonsterにはまだ抽象メソッドが残っている。  
+attack()の詳細が未定なので、これら2つのクラスは共に抽象クラスでなければならず、  
+まだこの時点ではクラス宣言からabstractを外すことができない。  
+(つまりnewできない。)
+
+さらにWalkingMonsterの子クラスとして、Goblinクラスを定義し、  
+このクラスでattack()をオーバーライドすると、  
+ここでやっと抽象メソッドがなくなる。  
+Goblinクラスはabstract宣言をつける必要がなくなり、  
+通常のクラスとしてnewして利用可能になる。  
+同様にFlyingMonsterクラスの子クラスとしてDeathBatを定義し、  
+このクラスでattack()をオーバーライドすると抽象メソッドがなくなり、  
+これもnewして利用することができるようになる。
+
+以上をイメージしたのが以下の図である。
+
+[![Image from Gyazo](https://i.gyazo.com/978b60b3a64fa19e06b03846710251ab.png)](https://gyazo.com/978b60b3a64fa19e06b03846710251ab)
+
+このように継承ツリーを眺めてみると、  
+継承が繰り返されるたびに内容が具体化していくのがわかる。  
+一番上にいるMonsterクラスというのは非常にあいまいで、  
+「HPとMPがある」「詳細は未定だが攻撃と逃げることができる」程度にしか決められていない。  
+
+これを具体化したWalkingMonsterとFlyingMonsterは、  
+逃げる処理の内容が確定している。  
+さらに具体化したGoblinやDeathBatは、  
+攻撃の方法も確定し、あいまいさもまったくない。  
+ 
+継承を正しく用いたJavaのクラスは、  
+継承ツリーの階層を降りていくほどに具体的になり、  
+メソッドの処理内容が実装されていく。  
+ここはchapter10の汎化と特化の関係に似ている。
+
+## 4. インタフェース
+
+### 4-1. 継承階層を上に辿ると...
+
+継承階層を下に辿ると、クラスは具体化していき、  
+最終的にはすべてのメソッドについての処理内容が実装されていく。
+
+今度は逆に上に辿るとどうなるか。  
+以下の条件に沿ってMonsterクラスの親クラスを作っていく。  
+
+1. MonsterとGameCharacterの共通の親として戦闘に参加する生き物(BattleCreature)を定義する。  
+戦闘に参加する生き物の中には、専守防衛的な生き物もいるかもしれないので、  
+attack()は定義できない。
+
+2. BattleCreatureの親として生き物(Creature)を定義する。  
+これは村人やお姫様など、戦闘に参加しない登場人物も含んでいるため、  
+HPフィールドがあるとは限らないが、  
+どのような生き物であっても脅威から逃げるためのrun()は持っている。
+
+1のコード的なイメージとしては以下のようになりそう。
+```
+public abstract class BattleCreature{
+    int hp;
+    
+    public abstract void run();
+}
+```
+
+2のコードイメージは以下のようになりそう。
+```
+public abstract class Creature{
+    public abstract void run();
+}
+```
+
+前の項目では出てこなかったが、  
+Goblinであれば、HP、MP、名前、攻撃力などのフィールドと、  
+attack()やrun()、useItem()など内容が確定した具体的なメソッドを備えているだろう。  
+
+しかし、上記のようにCreatureのようになると、  
+攻撃力やuseItem()はおろか、  
+名前さえも持っているとは限らない。  
+最低でも逃げるためのrun()しか持つことを決められない。  
+
+この例に限らず、正しく継承が用いられている継承ツリーを上へ辿ると、  
+以下のような現象が発生する。
+
+1. 抽象メソッドが増える
+2. クラス内の抽象メソッドやフィールドの数が減っていく
+
+どういうことかというと、  
+1の抽象メソッドが増えるは、メソッドとして存在するのは確かだが、  
+内容を確定できないメソッド(抽象メソッド)が現れ始める。  
+
+2のクラスないの抽象メソッドやフィールドの数が減っていくは、  
+クラスに定義してある抽象メソッドやフィールドが減っていくという意味である。
+
+[![Image from Gyazo](https://i.gyazo.com/54dc342e27e67abde3774fb56951e054.png)](https://gyazo.com/54dc342e27e67abde3774fb56951e054)
+
+繰り返しにはなるが、階層構造を上に辿るということは、  
+どんどんあいまいなものになっていくことを意味する。  
+クラスがあいまいになるにつれ、  
+「どのような内部情報を持っているか(フィールド)」、  
+「どのような動きをするか(メソッド)」はあやふやになって決められなくなる。
+
+### 4-2. 抽象クラスの特別扱い
+
+前項の図のように、継承階層を上に辿ると、  
+上流のクラスはすべて抽象クラスになる。  
+Javaでは以下の条件を満たす、特に抽象度が高い抽象クラスのことを、  
+インタフェースと呼んで特別扱いしている。
+
+インタフェースとして特別扱いできる条件  
+1. すべてのメソッドが抽象メソッドである。
+2. `public static final`宣言された定数以外のフィールド以外が存在しない。
+
+ここでCreatureクラスを再掲する。
+```
+public abstract class Creature{
+    public abstract void run();
+}
+```
+このクラスには抽象メソッドしかなく、  
+フィールドは存在しない。  
+このまま抽象メソッドのままにしておくことも可能だが、  
+以下の構文を使うことで、インタフェースとして定義することもできる。
+```
+public interface インタフェース名{
+    .
+    .
+    .
+}
+```
+ではインタフェースとして宣言したCreatureクラスを見てみよう。
+```
+public interface Creature {
+    public abstract void run();
+}
+```
+インタフェースとして宣言されたメソッドは、  
+自動的にpublicかつabstractになるルールがあるため、  
+通常は以下のように記述する。
+```
+public interface Creature {
+    void run();
+}
+```
+インタフェースとして特別扱いできる2つの条件によると、  
+`public static final`宣言された定数以外のフィールド以外は持たないことになっている。  
+この場合は、`public static final`を省略してもよいことになっている。  
+つまり、インターフェース内でフィールドを宣言すると、  
+自動的に`public static final`が補われ、  
+定数を宣言したことになる。  
+(public static finalについてはchapter14で学習する)  
+定数を宣言したということは、初期化は必須である。
+
+```
+public interface Circle{
+    double PI = 3.141592;
+}
+```
+
+### 4-3.インタフェースの名前の由来
+
+特にあいまいな抽象クラスを特別扱いをするのはわかった。  
+しかし、それがなぜ「インタフェース」と呼ばれるのだろうか？  
+「スーパー抽象クラスとかでもよかったのでは？」なんて声が聞こえそう。  
+
+ここでインタフェースの2つの条件を再掲する。  
+1. すべてのメソッドが抽象メソッドである。
+2. `public static final`宣言された定数以外のフィールド以外が存在しない。
+
+なぜこれを満たした抽象クラスに、  
+「インタフェース」という全く新しい別の名前がついているのか。  
+その理由を探るために、以下のインタフェースの一例を見てみよう。  
+
+```
+public interface CleaningService{
+    Shirt washShirt(Shirt s);
+    Towl washTowl(Towl t);
+    Coat washCoat(Coat c);
+}
+```
+このCleaningServiceはシャツとタオル、コートを渡せば、  
+それぞれ洗って返してくれる。  
+しかし布団やマフラーは扱っていないようだ。  
+
+また、すべてのメソッドが抽象クラスであり、  
+処理内容が記載されていない。  
+つまり、クリーニング店の内部で行われる詳細な洗い方については明かされていない。  
+まるでCleaningServiceインタフェースはクリーニング店の店頭メニューのようだ。
+
+店頭メニューは、クリーニング店が「こういう仕事を受け付けますよ」と表明するためのものである。  
+お客さんはそのメニューを見て、  
+「この仕事をお願いします」と依頼する。
+
+つまりメニューは店とお客さんの接点(英語で「interface」という)の役割を果たしている。
+
+### 4-4. インタフェースの実装
+
+CleaningServiceインタフェースが店舗メニューだとすれば、  
+それを継承して次のように記述したKyotoCleaningShopクラスこそが  
+「クリーニング店そのもの」といえるだろう。
+
+以下はCleaningServiceインタフェースを実装し、  
+KyotoCleaningShopクラスを定義した例になる。
+
+```
+public class KyotoCleaningShop implements CleaningService {
+    String ownerName; //  店主の名前
+    String address;   //  住所
+    String phone;     //  電話番号
+    
+    //  シャツを洗う
+    public Shirt washShirt(Shirt s){
+        //  大型洗濯機15分で洗う処理
+        return s;
+    }
+    
+    //  タオルを洗う
+    public Towl washTowl(Towl t){
+        //  大型洗濯機10分で洗う処理
+        return t;
+    }
+    
+    //  コートを洗う
+    public Coat washCoat(Coat c){
+        //  ドライで20分洗う処理
+        return c;
+    }
+}
+```
+KyotoCleaningShopクラスの1行目にあるように、  
+インタフェースを継承して子クラスを定義する場合は、  
+extendsではなく、implementsを使う。  
+これを「CleaningServiceインタフェースを実装してKyotoCleaningShopを作る」と表現する。
+
+インタフェースの実装方法
+```
+public class クラス名 implements インタフェース名 {
+    .
+    .
+    .
+}
+```
+
+ここで、インタフェースという名前であっても、  
+「しょせんは抽象クラスみたいなもの」だったことを思い出してみる。  
+インタフェースで定義されたwashShirt()、washTowl()、washCoat()は全て抽象クラスであるため、  
+子クラスであるKyotoCleaningShopでそれぞれのメソッドをオーバーライドしなければならない。
+
+これをクラス図で表す場合は、  
+継承のように実線ではなく、  
+点線を使って表現する。
+
+[![Image from Gyazo](https://i.gyazo.com/b3e8b137c44ce3fb35d765d3291479c3.png)](https://gyazo.com/b3e8b137c44ce3fb35d765d3291479c3)
+
+実装するという用語が使われているのは、 
+親インタフェースで未定だった各メソッドの内容をオーバーライドして実装し、  
+確定させているからである。
+
+ところで、全国チェーンのクリーニング店では、  
+どの店舗でも同じ店頭メニューを使っていることがある。  
+おそらく本社で作ったメニューをすべての店舗でで掲載しているのだろう。
+
+チェーン店とはいえ、京都店・大阪店・奈良店は別の店なので、  
+それぞれが持つ設備や洗濯の手順もさまざまである。  
+
+つまり、共通のCleaningServiceを実装していたとしても、  
+個々の店舗のクラスが持つフィールドやメソッドの詳細は異なってもよい。
+
+しかし、このクリーニングチェーンの加盟店は、  
+共通の店舗メニューを出している以上、  
+どの店もシャツ・タオル・コートを洗濯できる必要はある。  
+個々の店舗のクラスは、CleaningServiceインタフェースで定められた抽象メソッドをオーバーライドして処理を実装する必要がある。
+
+このように考えると、インターフェースは以下の2つの効果を生み出すと考えられる。
+
+1. 同じインタフェースをimplementsする複数の子クラスたちに、共通のメソッド群を実装するよう強制できる。
+2. あるクラスがインタフェースを実装していれば、少なくともそのインタフェースが定めたメソッドは持っていると保証される。
+
+### 4-5. 特別扱いされる理由
+
+そもそもなぜ4-2で提示した2つの条件を満たす抽象クラスをわざわざ特別扱いするのだろうか？
+
+この2つの条件を満たすクラスは、  
+ある特別なことを実現できるためである。
+
+クリーニング店の例で見たように、  
+インタフェースは「このようなメソッド群を持ち、このような引数を与えれば、このような結果を返す」という表面的な確約をするだけで、  
+その内部実装(メソッドの処理動作)は一切定めていない。  
+インタフェースが特別扱いされるのは、  
+この「内部実装を一切定義しない」という性質があるため。  
+この性質のおかげでインタフェースは多重継承が許されている。  
+
+厳密に言えば許されているのは以下のパターン
+
+- あるクラスのimplementsによる複数のインタフェースの実装
+- インタフェースのextendsによるインタフェースの多重継承
+
+extendsによるインタフェースの多重継承例は以下の通り
+
+[![Image from Gyazo](https://i.gyazo.com/36043517530a6a601b06c86b0fa32f96.png)](https://gyazo.com/36043517530a6a601b06c86b0fa32f96)
+
+このパターンはJava標準APIやフレームワーク、ライブラリなどの設計側に回ると目にする機会が増えるかもしれない。
+
+元々クラスの多重継承はchapter10で少し触れたように、  
+あるクラスを作成する際に2つの親クラスを使うことができるとても便利な機能である。  
+しかし、クラスの多重継承は誤用されやすく危険なため、  
+Javaでは基本的にクラスの多重継承は禁止された。
+
+なぜクラスの多重継承は危険なのか？
+
+[![Image from Gyazo](https://i.gyazo.com/a8366fcd45c2fb9ca5e5e4846140a3f9.png)](https://gyazo.com/a8366fcd45c2fb9ca5e5e4846140a3f9)
+
+上図の場合、PrincessHeroは、PrincessとHeroの両方からメソッドを継承している。  
+このとき、PrincessHeroのrunメソッドが呼び出されたら、このキャラクターはどうやって逃げるのか？  
+スカートの裾を持って逃げるのか？それとも衣類を気にせず逃げるのか？  
+
+このように、クラスの多重継承をすると、  
+両方の親クラスから同じ名前でありながら異なる内容の2つのメソッドを継承してしまうという現象が起こりえるため、  
+「お姫様としての逃げ方」と「勇者としての逃げ方」のどちらで動くべきなのか、  
+混乱を招くことになってしまう。
+
+しかしこれがHeroインタフェースとPrincessインタフェースの多重継承の場合はどうだろうか？  
+PrincessHeroは、PrincessとHeroの両方から、  
+抽象メソッドであるrun()を継承しているので、  
+これを必ず「勇者として旅に出たお姫様独自の逃げ方」でオーバーライドすることになるだろう。
+
+この場合、PrincessHeroのrun()が呼び出されても、  
+クラスの多重継承のようなことは起こらずに、  
+PrincessHeroでオーバーライドして定義して定義されたrun()が処理される。
+
+[![Image from Gyazo](https://i.gyazo.com/c283110744eef1aa7de33a026f34d868.png)](https://gyazo.com/c283110744eef1aa7de33a026f34d868)
+
+そもそもクラスの多重継承が問題なのは、  
+両方の親クラスから同じ名前でありながら異なる内容のメソッドを継承して衝突してしまうからである。  
+しかし、両方の親がインタフェースの場合、  
+どちらのメソッドの内容も一切定められていないから、  
+親から継承した内容が衝突することは起こりえない。
+
+クラスにはないインタフェースの特権として、  
+異なる実装が衝突する問題がはっせいしないため、  
+複数の親インタフェースによる多重継承が認められている。
+
+インタフェースによる多重継承は以下の構文で行う。
+```
+public class クラス名 implements 親インタフェース1, 親インタフェース2, ••• {
+    //  フィールドおよびメソッド内容
+}
+```
+以下のように3つ以上のインタフェースを実装することも可能。  
+ただし、その3つがすべてインタフェースである必要がある。
+```
+public class PrincessHero implements Hero, Princess, Creature {
+    //  フィールドおよびメソッド内容
+}
+```
+※これまでインタフェースによる多重継承と書いてきたが、  
+厳密には「複数のインタフェースの実装」の方が正しい。
+
+### 4-6. インタフェースの継承
+
+あるインタフェースを定義する場合、  
+イチから開発せずに既存のインタフェースを継承して、  
+その機能を拡張することもできる。
+
+以下がインタフェースの継承の一例である。
+
+```
+public interface Human extends Creature {
+  void talk();
+  void watch();
+  void hear();
+  //  さらに親インタフェースからrun()を継承する
+}
+```
+
+extends？implementsの間違いか？
+
+いや、extendsで正しい。
+上記のコードでは、HumanはCreatureのrunメソッドをオーバーライドして処理内容を確定しているわけではない。  
+そのため、implements（実装）ではなくextends（拡張）を使う。
+イメージ図は以下のようになる。
+
+[![Image from Gyazo](https://i.gyazo.com/e7ecd08021a8ce3f567ba9f2c7b15f25.png)](https://gyazo.com/e7ecd08021a8ce3f567ba9f2c7b15f25)
+
+extendsとimplementsの使い分け方は以下の通り
+
+[![Image from Gyazo](https://i.gyazo.com/c632c0baecf374985c5e12871c2efb65.png)](https://gyazo.com/c632c0baecf374985c5e12871c2efb65)
+
+### 4-7. extendsとimplementsを同時に使う
+
+クラス定義の際にextendsとimplementsを同時に使用することもある。  
+extendsとimplementsの両方を使ったクラスの定義方法は以下の通り。
+
+```
+public class クラス名 extends 親クラス名 implements 親インタフェース名1, 親インタフェース名2, ••• {
+    //  クラスの中身
+}
+```
+例えば以下のような使い方をする。
+```
+public class Fool extends GameCharacter implements Human {
+    //  GameCharacterからhpやnameなどのフィールドを継承している
+    //  GameCharacterから継承した抽象メソッドattack()を実装
+    public void attack(Matango m){
+        System.out.println(this.name + "は戦わず遊んでいる");
+    }
+    
+    //  さらにHumanから継承した抽象メソッドを4つ実装
+    public void talk() {•••}
+    public void watch() {•••}
+    public void hear() {•••}
+    public void run() {•••}
+}
+```
+
+イメージ的には以下の通り。
+
+[![Image from Gyazo](https://i.gyazo.com/5cece1f05218692fa186190a7294bb0b.png)](https://gyazo.com/5cece1f05218692fa186190a7294bb0b)
+
+インタフェースを持つことができるメソッドは、  
+原則として処理を持たない抽象メソッドに限られる。  
+しかし、例外的にdefaultキーワードによる処理のデフォルト実装を持つメソッドの定義は認められている。  
+```
+default 戻り値の型 メソッド名(引数リスト) {
+  //  処理のデフォルト実装
+}
+```
+もし継承先でオーバーライドされなかった場合、 
+自動的に、デフォルト実装として定められた処理内容でオーバーライドされたものとしてみなされる。  
+オーバーライドの手間を省ける便利な機能ではあるが、  
+多重継承によるデフォルト実装の衝突を招く可能性には注意が必要。  
+
+近年のJavaでは、利便性を優先してstaticやprivateメソッドの作成も可能になった。  
+しかしインタフェース本来の機能は、「実装を持たずに定義のみ持つ」ことに変わりはない。
+
+2026/12/20追記：
+defaultメソッドそのものは抽象メソッドではない。  
+継承先でオーバーライドされなかった場合は、  
+原則としてその実装が継承される。  
+自動的にオーバーライドされるわけではない。
+
+## まとめ
+- 継承の材料を作る開発者の立場と役割
+  - 「継承の材料として使うための親クラスを作る立場」の開発者も存在する。
+  - 「未来の開発者が効率よく安心して利用できる継承の材料を作ること」がその使命である。
+  - その使命を達成させるために、Javaでは抽象クラスやインタフェースという道具を提供する。
+- 抽象クラス
+  - 処理内容を決定できない「詳細未定のメソッド」はabstractをつけて抽象メソッドとする。
+  - 抽象メソッドを1つでも含むクラスは、abstractをつけた抽象クラスにしなければならない。
+  - 抽象クラスはインスタンス化が禁止されている。
+  - 抽象クラスと抽象メソッドを活用して、「継承の材料」である親クラスを開発すれば、予期しないインスタンス化やオーバーライド忘れの心配がない
+- インタフェース
+  - 抽象クラスのうち、基本的に抽象メソッドしかもたないものを「インタフェース」として特別扱いできる。
+  - 複数のインタフェースを親とする多重継承が許されている。
+  - インタフェースを実装するクラスの定義にはimplementsを用いる。
+
+## 練習問題
+
+### 練習11-1
+
+```
+public abstract class TangibleAsset {
+    String name;
+    int price;
+    String color;
+
+    public TangibleAsset(String name, int price, String color) {
+        this.name = name;
+        this.price = price;
+        this.color = color;
+    }
+
+    public String getName() { return this.name; }
+    public int getPrice() { return this.price; }
+    public String getColor() { return this.color; }
+}
+```
+抽象クラスでもコンストラクタの定義はできる。
+
+chapter11/practice11/src/Book.java
+```
+public class Book extends TangibleAsset {
+    String isbn;
+
+    //  コンストラクタ
+    public Book(String name, int price, String color, String isbn) {
+        super(name, price, color);
+        this.isbn = isbn;
+    }
+
+    //  メソッド
+    public String getIsbn() { return this.isbn; }
+}
+```
+
+chapter11/practice11/src/Computer.java
+```
+public class Computer extends TangibleAsset {
+    String makerName;
+
+    //  コンストラクタ
+    public Computer(String name, int price, String color, String makerName) {
+        super(name, price, color);
+        this.makerName = makerName;
+    }
+
+    //  メソッド
+    public String getMakerName() { return this.makerName; }
+}
+```
+
+### 練習11-2
+
+形のない無形資産はIntangibleAsset。  
+特許権(Patent)は無形資産の一部になる。  
+PatentはIntangibleAssetの子になる。  
+また、無形資産も有形資産も資産の一種なので、  
+TangibleAssetとIntangibleAssetの親が資産(Asset)になる。  
+
+以上から  
+（ア）Asset、（イ）IntangibleAsset、（ウ）Patent
+
+chapter11/practice11/src/Asset.java
+```
+public abstract class Asset {
+    String name;
+    int price;
+
+    public Asset(String name, int price) {
+        this.name = name;
+        this.price = price;
+    }
+
+    public String getName() { return this.name; }
+    public int getPrice() { return this.price; }
+}
+```
+
+```
+public abstract class TangibleAsset extends Asset {
+    String color;
+
+    public TangibleAsset(String name, int price, String color) {
+        super(name, price);
+        this.color = color;
+    }
+
+    public String getColor() { return this.color; }
+}
+```
+
+### 練習11-3
+
+chapter11/practice11/src/Thing.java
+```
+public interface Thing {
+    double getWeight();
+    void setWeight(double weight);
+}
+```
+
+### 練習11-4
+
+chapter11/practice11/src/TangibleAsset.java
+```
+public abstract class TangibleAsset extends Asset implements Thing {
+    String color;
+    double weight;
+
+    public TangibleAsset(String name, int price, String color, double weight) {
+        super(name, price);
+        this.color = color;
+        this.weight = weight;
+    }
+
+    public String getColor() { return this.color; }
+    public double getWeight() { return this.weight; }
+    public void setWeight(double weight) { this.weight = weight; }
+}
+```
+フィールドとメソッドを追加して終了ではない。  
+コンストラクタも書き換えが必要だし、  
+これに合わせてBookとComputerのコンストラクタも書き換えが必要。  
+（その他のソースコードに関しては省略する。コンパイル、実行確認済み。）

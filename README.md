@@ -98,6 +98,13 @@ Java Silver取得とSpring Boot学習準備のための学習リポジトリで�
 | 2026/11/20 | chapter11 | 未来に備えるための継承 |
 | 2026/11/22 | chapter11 | 高度な継承に関する2つの不都合 |
 | 2026/11/26 | chapter11 | 高度な継承に関する2つの不都合 |
+| 2026/11/30 | chapter11 | 抽象クラス |
+| 2026/12/01 | chapter11 | 抽象クラス |
+| 2026/12/03 | chapter11 | インタフェース |
+| 2026/12/09 | chapter11 | インタフェース |
+| 2026/12/15 | chapter11 | インタフェース |
+| 2026/12/19 | chapter11 | インタフェース |
+| 2026/12/20 | chapter11 | まとめ、練習問題 |
 
 ## 学習状況
 - [x] ~chapter00~
@@ -111,7 +118,7 @@ Java Silver取得とSpring Boot学習準備のための学習リポジトリで�
 - [x] ~chapter08~
 - [x] ~chapter09~
 - [x] ~chapter10~
-- [ ] chapter11
+- [x] ~chapter11~
 - [ ] chapter12
 - [ ] chapter13
 - [ ] chapter14
